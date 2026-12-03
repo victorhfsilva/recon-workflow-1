@@ -1,0 +1,46 @@
+vars:
+  TOOLS_FOLDER: /opt
+  OUTPUT_FOLDER: /output/workflow
+  SCOPE_FILE: ./scope.txt
+
+parallel: true
+modules:
+
+    - name: info_ia
+      cmds:
+      - mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder
+      - subfinder -dL {{SCOPE_FILE}} -silent -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/subdomains.txt
+      - cat {{SCOPE_FILE}} | anew {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/subdomains.txt
+      - cat {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/subdomains.txt | httpx -silent -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/active_subdomains.txt
+      - sed 's|https\?://||g' {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/active_subdomains.txt > {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/active_subdomains_clean.txt
+      - xargs -r -I{} sh -c 'mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} && /opt/pentest-agent-2/bin/pentest-agent {} --skills-dir /opt/pentest-agent-core-skills-1/ --class-dir /opt/pentest-agent-disclosure-skills-1/ --focus info --provider verboo --workspace-dir {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} --opencode-config /home/vps/.config/opencode/opencode.json --yes || [ -d {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} ]' < {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/active_subdomains_clean.txt
+
+    - name: iacrawl
+      cmds:
+      - mkdir -p {{OUTPUT_FOLDER}} && mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)
+      - xargs -r -I{} mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} < {{SCOPE_FILE}}
+      - xargs -r -I{} sh -c 'mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} && iacrawl scan -d {} -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/iacrawl.json --report {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/iacrawl.md --exploit || [ -f {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/iacrawl.json ]' < {{SCOPE_FILE}}
+
+    - name: s3scan
+      cmds:
+      - mkdir -p {{OUTPUT_FOLDER}} && mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)
+      - xargs -r -I{} mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} < {{SCOPE_FILE}}
+      - xargs -r -I{} sh -c 's3scan -d {} -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/s3scan.md -exploit || [ -f {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/s3scan.md ]' < {{SCOPE_FILE}}
+
+    - name: blh
+      cmds:
+      - mkdir -p {{OUTPUT_FOLDER}} && mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)
+      - xargs -r -I{} mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} < {{SCOPE_FILE}}
+      - xargs -r -I{} sh -c 'blh-hunter -d {} -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/blh-hunter.json --csv || [ -f {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/blh-hunter.json ]' < {{SCOPE_FILE}}
+
+    - name: dnsdangling
+      cmds:
+      - mkdir -p {{OUTPUT_FOLDER}} && mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)
+      - xargs -r -I{} mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} < {{SCOPE_FILE}}
+      - xargs -r -I{} sh -c 'python3 /opt/dnsdangling/dnsdangle_exploit.py {} -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/dnsdangling.json || [ -f {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/dnsdangling.json ]' < {{SCOPE_FILE}}
+
+    - name: crawlcognito
+      cmds:
+      - mkdir -p {{OUTPUT_FOLDER}} && mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)
+      - xargs -r -I{} mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} < {{SCOPE_FILE}}
+      - xargs -r -I{} sh -c '/opt/CrawlCognito/crawlcognito -d {} -o {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/crawlcognito.json --enum-subs || [ -f {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{}/crawlcognito.json ]' < {{SCOPE_FILE}}
