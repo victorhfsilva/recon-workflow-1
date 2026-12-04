@@ -18,3 +18,6 @@ modules:
       cmds:
       - xargs -r -I{} sh -c 'mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} && /opt/pentest-agent-2/bin/pentest-agent {} --skills-dir /opt/pentest-agent-core-skills-1/ --class-dir /opt/pentest-agent-disclosure-skills-1/ --focus info --provider verboo --workspace-dir {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} --opencode-config /home/vps/.config/opencode/opencode.json --yes || [ -d {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} ]' < {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/active_subdomains_clean.txt
 
+    - name: general_test
+      cmds:
+      - xargs -r -I{} sh -c 'mkdir -p {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} && /opt/pentest-agent-2/bin/pentest-agent {} --skills-dir /opt/pentest-agent-core-skills-2/ --reports-dir /opt/pentest-reports/reports/  --provider verboo --workspace-dir {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} --opencode-config /home/vps/.config/opencode/opencode.json --yes || [ -d {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/{} ]' < {{OUTPUT_FOLDER}}/$(date +%Y-%m-%d)/subfinder/active_subdomains_clean.txt
